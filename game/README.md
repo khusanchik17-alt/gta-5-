@@ -7,9 +7,17 @@ Original 3D shahar o'yini prototipi. GTA 5 ning nusxasi emas: shahar, nomlar va 
 ```bash
 cd game
 npm install
-npm run dev      # http://localhost:5173 (0.0.0.0 ga bog'langan)
+npm run dev      # http://localhost:3000 (0.0.0.0 ga bog'langan)
 npm run build    # production build (dist/)
 ```
+
+## Kompyuterda ishga tushirish
+
+1. Node.js 18+ o'rnatilgan bo'lsin.
+2. Papkada: `npm install`
+3. `npm run dev` buyrug'ini bering.
+4. Brauzerda oching: http://localhost:3000
+5. Telefonda ochish uchun kompyuter va telefon bir Wi-Fi da bo'lsin, keyin `http://<kompyuter-IP>:3000` (IP ni `ipconfig` yoki `ifconfig` bilan toping).
 
 ## Hozircha bor narsalar
 
