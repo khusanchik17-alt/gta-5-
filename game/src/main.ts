@@ -3,6 +3,7 @@ import { buildCity, mulberry32, Collider, WORLD_HALF, PITCH, ROAD_W, GRID_HALF, 
 import { Humanoid, HumanoidLook } from './character';
 import { createCar, placeCar, updateTraffic, Car, Traffic } from './vehicles';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { isTouchDevice, touch, setupTouch } from './touch';
 
 const { clamp } = THREE.MathUtils;
 
@@ -20,8 +21,9 @@ const speedEl = $('speed');
 const promptEl = $('prompt');
 const minimapEl = $('minimap') as HTMLCanvasElement;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Telefonda: antialias o'chiriladi, piksel zichligi 1.5 gacha cheklanadi (FPS uchun)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouchDevice, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouchDevice ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -50,7 +52,8 @@ const hemi = new THREE.HemisphereLight(0xffc49a, 0x2a2d3a, 0.9);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb27a, 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const shadowRes = isTouchDevice ? 1024 : 2048;
+sun.shadow.mapSize.set(shadowRes, shadowRes);
 const sc = sun.shadow.camera;
 sc.left = -80;
 sc.right = 80;
@@ -269,23 +272,46 @@ let dragging = false;
 let started = false;
 
 const keys = new Set<string>();
-const held = (...codes: string[]): boolean => codes.some((c) => keys.has(c));
+/** Klaviatura yoki sensorli boshqaruv bo'yicha tugma bosilganmi. */
+function touchHeld(code: string): boolean {
+  switch (code) {
+    case 'KeyW': case 'ArrowUp': return touch.y > 0.3;
+    case 'KeyS': case 'ArrowDown': return touch.y < -0.3;
+    case 'KeyA': case 'ArrowLeft': return touch.x < -0.3;
+    case 'KeyD': case 'ArrowRight': return touch.x > 0.3;
+    case 'ShiftLeft': case 'ShiftRight': return touch.run;
+    default: return false;
+  }
+}
+const held = (...codes: string[]): boolean => codes.some((c) => keys.has(c) || touchHeld(c));
 
 // ---- Kiritish ---------------------------------------------------------------
 window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!started || e.repeat) return;
-  if (e.code === 'KeyE') {
-    if (mode === 'car') exitCar();
-    else {
-      const p = nearestParked();
-      if (p) enterCar(p);
-    }
-  }
+  if (e.code === 'KeyE') actionKey();
   if (e.code === 'Space' && mode === 'foot') jumpQueued = true;
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+/** E tugmasi: mashinaga o'tirish yoki tushish. Klaviatura va sensorli tugma ikkalasi uchun. */
+function actionKey(): void {
+  if (!started) return;
+  if (mode === 'car') exitCar();
+  else {
+    const p = nearestParked();
+    if (p) enterCar(p);
+  }
+}
+
+setupTouch(canvas, {
+  onJump: () => {
+    if (started && mode === 'foot') jumpQueued = true;
+  },
+  onAction: actionKey,
+  onStart: () => {},
+});
 
 canvas.addEventListener('mousedown', () => {
   if (!started) return;
@@ -606,6 +632,15 @@ function frame(): void {
     }
   } else {
     player.update(dt, 0, false, elapsed);
+  }
+
+  // Sensorli ekranda surish: kamerani aylantirish
+  if (touch.lookDx !== 0 || touch.lookDy !== 0) {
+    yaw -= touch.lookDx * 0.006;
+    pitch = clamp(pitch + touch.lookDy * 0.004, -0.15, 1.1);
+    userCamTimer = 2.5;
+    touch.lookDx = 0;
+    touch.lookDy = 0;
   }
 
   // Kamera
