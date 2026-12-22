@@ -16,8 +16,9 @@ npm run build    # production build (dist/)
 - Protsedural shahar: 11x11 yo'l tarmog'i, 100+ blok, balandliklari har xil binolar, deraza teksturali fasadlar, tomlar, antennalar.
 - Parklar, palmalar, ko'cha chiroqlari (InstancedMesh), to'xtab turgan mashinalar.
 - Harakatlanuvchi trafik (36 ta mashina, o'ng tomonda harakat) va 48 ta piyoda.
-- Qahramon: rasmdagi Darius Cole kiyimiga o'xshash (oq futbolka, qora shim, oq chiziqlar, oq krossovka, zanjir, soqol).
-  Poza: turish, yurish, yugurish (Shift), sakrash (Space) — protsedural animatsiya.
+- Qahramon: anima3d (MIT) bilan yaratilgan rigged odam, kiyimi rasmdagi Darius Cole ga yaqin (oq futbolka, qora shim, qisqa soch).
+  Animatsiya: turish, yurish, yugurish (Shift) — tezlikka qarab aralashtiriladi. Sakrash (Space) hozircha faqat fizika (maxsus poza yo'q).
+  Model fayli yo'q, hammasi kod bilan hosil qilinadi. Rasmdagi aniq yuz, oq krossovka va shim chiziqlari hali yo'q.
 - Mashina: E tugmasi bilan o'tirish/tushish, WASD bilan haydash, bino va mashinalar bilan to'qnashuv.
 - Kamera: uchinchi shaxs, sichqoncha bilan aylantirish, g'ildirak bilan masofa.
 - HUD: mini-xarita, joy nomi, tezlik, pul ko'rsatkichi.

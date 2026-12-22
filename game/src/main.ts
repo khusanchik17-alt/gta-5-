@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildCity, mulberry32, Collider, WORLD_HALF, PITCH, ROAD_W, GRID_HALF, BLOCK } from './city';
-import { Humanoid, HumanoidOptions } from './character';
+import { Humanoid, HumanoidLook } from './character';
 import { createCar, placeCar, updateTraffic, Car, Traffic } from './vehicles';
 
 const { clamp } = THREE.MathUtils;
@@ -101,22 +101,22 @@ const SKINS = [0xc68642, 0x8d5524, 0xe0ac69, 0xf1c27d, 0x6b4226, 0xa86b45];
 const HAIRS = [0x0d0b0a, 0x2b1d14, 0x3a2a1f];
 const SHIRTS = [0xb3262b, 0x1f4e9c, 0xe8e8ea, 0x222428, 0xd9a21b, 0x2f7d4f, 0x7d8590, 0x7a2f8f, 0xf2a7b5];
 const PANTS = [0x1d2a44, 0x222326, 0x5a4a3a, 0x3b3f4a];
-const SHOES = [0xf2f2f2, 0x222222, 0xb3262b];
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(rnd() * arr.length)];
 }
 
-function randomLook(): HumanoidOptions {
+const HAIR_STYLES = ['cap', 'side-part', 'bob', 'spiky', 'bun'] as const;
+
+function randomLook(): HumanoidLook {
   return {
+    seed: Math.floor(rnd() * 1_000_000),
+    height: 1.62 + rnd() * 0.24,
     skin: pick(SKINS),
     hair: pick(HAIRS),
-    shirt: pick(SHIRTS),
-    pants: pick(PANTS),
-    shoes: pick(SHOES),
-    stripes: rnd() < 0.3,
-    beard: rnd() < 0.3,
-    chain: false,
+    top: pick(SHIRTS),
+    bottom: pick(PANTS),
+    hairStyle: pick([...HAIR_STYLES]),
   };
 }
 
@@ -149,15 +149,15 @@ for (let n = 0; n < 48; n++) {
 }
 
 // ---- Qahramon ---------------------------------------------------------------
-const PLAYER_LOOK: HumanoidOptions = {
+// Rasmdagi personaj: oq futbolka, qora shim, qisqa soch, terisi jigarrang
+const PLAYER_LOOK: HumanoidLook = {
+  seed: 7,
+  height: 1.85,
   skin: 0x9a6443,
   hair: 0x0d0b0a,
-  shirt: 0xf4f4f2,
-  pants: 0x111114,
-  shoes: 0xf5f5f5,
-  stripes: true,
-  beard: true,
-  chain: true,
+  top: 0xf4f4f2,
+  bottom: 0x111114,
+  hairStyle: 'cap',
 };
 const player = new Humanoid(PLAYER_LOOK);
 scene.add(player.root);
