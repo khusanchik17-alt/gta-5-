@@ -32,6 +32,12 @@ npm run build    # production build (dist/)
 3. **Hududlar:** g'arb — port (konteyner hovlilari, past binolar); sharq — turar joy (past binolar); markaz — baland binolar.
 4. **Eshik va balkonlar:** har bir binoda kirish eshigi; baland binolarda balkonlar va panjaralar.
 
+## Tuzatilgan kamchiliklar
+
+- Mashinalar navbati: oldingi mashina orqasida tezlik va masofa bo'yicha to'xtaydi, ustma-ust kelmaydi.
+- Eshik va balkonlar: eshik ramkasi, tutqich, tent, do'kon oynasi, balkon panjarasi.
+- Svetofor: har chorrahada ikki burchakda, yuqoridagi bosh z-yo'nalish, pastdagisi x-yo'nalish uchun.
+
 ## Keyingi qadamlar (GTA 5 darajasiga yaqinlashish uchun)
 
 - Haqiqiy rigged 3D personaj modeli (GLB) va animatsiya kutubxonasi — rasmdagi 11 ta harakat uchun.

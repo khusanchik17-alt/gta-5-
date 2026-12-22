@@ -201,8 +201,25 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
       }),
   );
   const hvacGeo = new THREE.BoxGeometry(2.4, 1.0, 1.8);
-  const doorGeo = new THREE.BoxGeometry(1.4, 2.6, 0.12);
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x2a211b, roughness: 0.7 });
+  const doorGeo = new THREE.BoxGeometry(1.1, 2.3, 0.1);
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.6 });
+  const frameGeo = new THREE.BoxGeometry(1.45, 2.5, 0.12);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xbfb8aa, roughness: 0.9 });
+  const knobGeo = new THREE.SphereGeometry(0.06, 8, 6);
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 });
+  const awningGeo = new THREE.BoxGeometry(2.6, 0.08, 1.1);
+  const awningMats = [0x1f4e9c, 0xb3262b, 0x2f7d4f, 0xd9a21b].map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }),
+  );
+  const shopGeo = new THREE.BoxGeometry(2.2, 2.2, 0.08);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x20303f,
+    roughness: 0.1,
+    metalness: 0.3,
+    emissive: 0x3a2a14,
+    emissiveIntensity: 0.6,
+  });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.5, metalness: 0.6 });
   const balconyMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, roughness: 0.8 });
 
   // Yer osti
@@ -315,25 +332,50 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
           mesh.receiveShadow = true;
           group.add(mesh);
 
-          // Kirish eshigi (ko'chaga qaragan old tomon)
+          // Ko'cha fasadi: eshik ramkasi, eshik, tutqich, tent, do'kon oynasi
+          const fx = lx + (rnd() - 0.5) * w * 0.3;
+          const fz = lz + d / 2;
+          const frame = new THREE.Mesh(frameGeo, stoneMat);
+          frame.position.set(fx, 1.25, fz + 0.04);
+          group.add(frame);
           const door = new THREE.Mesh(doorGeo, doorMat);
-          door.position.set(lx + (rnd() - 0.5) * w * 0.4, 1.3, lz + d / 2 + 0.06);
+          door.position.set(fx, 1.15, fz + 0.1);
           group.add(door);
+          const knob = new THREE.Mesh(knobGeo, brassMat);
+          knob.position.set(fx + 0.4, 1.1, fz + 0.18);
+          group.add(knob);
+          const awning = new THREE.Mesh(awningGeo, awningMats[Math.floor(rnd() * awningMats.length)]);
+          awning.position.set(fx, 2.95, fz + 0.5);
+          awning.rotation.x = -0.25;
+          awning.castShadow = true;
+          group.add(awning);
+          if (w > 11) {
+            const shopX = fx + (fx - lx > 0 ? -2.9 : 2.9);
+            const shop = new THREE.Mesh(shopGeo, glassMat);
+            shop.position.set(shopX, 1.2, fz + 0.04);
+            group.add(shop);
+          }
 
-          // Balkonlar (baland binolarda)
+          // Balkonlar (baland binolarda): plita, tepa panjara va tayanchlar
           if (h > 25) {
             const floors = Math.min(4, Math.floor(h / 8));
             for (let f = 1; f <= floors; f++) {
               if (rnd() < 0.5) continue;
               const by = 4 + f * 7;
               if (by > h - 2) break;
-              const slab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.15, 1.4), balconyMat);
-              slab.position.set(lx, by, lz + d / 2 + 0.7);
+              const bw = w * 0.6;
+              const slab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.18, 1.4), balconyMat);
+              slab.position.set(lx, by, fz + 0.7);
               slab.castShadow = true;
               group.add(slab);
-              const rail = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.9, 0.05), balconyMat);
-              rail.position.set(lx, by + 0.5, lz + d / 2 + 1.4);
-              group.add(rail);
+              const top = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.07, 0.07), railMat);
+              top.position.set(lx, by + 0.9, fz + 1.36);
+              group.add(top);
+              for (const px of [-bw / 2, bw / 2]) {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), railMat);
+                post.position.set(lx + px, by + 0.45, fz + 1.36);
+                group.add(post);
+              }
             }
           }
 
@@ -465,18 +507,24 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   );
   const sigIsZ: boolean[] = [];
   let sg = 0;
+  // Har chorrahada ikki burchak (-,-) va (+,+) lampa ustunida; har burchakda ikki bosh:
+  // yuqorida z-yo'nalish, pastda x-yo'nalish uchun.
   for (let i = -GRID_HALF; i <= GRID_HALF; i++) {
     for (let j = -GRID_HALF; j <= GRID_HALF; j++) {
       for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          dummy.position.set(i * P + sx * 7.9, 5.0, j * P + sz * 7.9);
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-          signalHeads.setMatrixAt(sg, dummy.matrix);
-          sigIsZ.push(sx > 0);
-          sg++;
-        }
+        const sz = sx;
+        dummy.position.set(i * P + sx * 7.9, 5.3, j * P + sz * 7.9);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        signalHeads.setMatrixAt(sg, dummy.matrix);
+        sigIsZ.push(true);
+        sg++;
+        dummy.position.set(i * P + sx * 7.9, 4.5, j * P + sz * 7.9);
+        dummy.updateMatrix();
+        signalHeads.setMatrixAt(sg, dummy.matrix);
+        sigIsZ.push(false);
+        sg++;
       }
     }
   }

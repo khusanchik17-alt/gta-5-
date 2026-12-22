@@ -70,6 +70,7 @@ export interface Traffic {
   v: number; // joriy tezlik
 }
 
+const CAR_LEN = 4.3;
 const ACCEL = 6;
 const BRAKE = 12;
 
@@ -78,7 +79,21 @@ const BRAKE = 12;
  * Svetofor qizil/sariq bo'lsa, to'xtash chizig'idan oldin sekinlashadi.
  * time — o'yin soati (svetofor sikli uchun).
  */
-export function updateTraffic(t: Traffic, dt: number, half: number, time: number): void {
+/** Shu yo'lakda oldindagi eng yaqin mashina: masofa (markazdan markazgacha) va tezligi. */
+function leaderOf(t: Traffic, all: Traffic[], half: number): { d: number; v: number } | null {
+  const span = 2 * half;
+  let best: { d: number; v: number } | null = null;
+  for (const o of all) {
+    if (o === t || o.axis !== t.axis || o.dir !== t.dir || o.fixed !== t.fixed) continue;
+    let d = t.dir * (o.pos - t.pos);
+    while (d < 0) d += span;
+    while (d >= span) d -= span;
+    if (best === null || d < best.d) best = { d, v: o.v };
+  }
+  return best;
+}
+
+export function updateTraffic(t: Traffic, dt: number, half: number, time: number, all: Traffic[]): void {
   const state = signalState(t.axis, time);
 
   // Oldingi chorraha chizig'igacha masofa
@@ -92,6 +107,14 @@ export function updateTraffic(t: Traffic, dt: number, half: number, time: number
   const mustStop = state === 'red' || (state === 'yellow' && stopDist > 12);
   if (mustStop && stopDist > -1 && stopDist < 35) {
     target = stopDist > 1.5 ? Math.min(t.speed, Math.sqrt(2 * BRAKE * stopDist)) : 0;
+  }
+
+  // Navbat: oldingi mashina bilan orasidagi masofaga qarab tezlikni cheklash
+  const lead = leaderOf(t, all, half);
+  if (lead) {
+    const gap = lead.d - CAR_LEN; // bamperlar orasidagi masofa
+    if (gap < 1.5) target = 0;
+    else if (gap < 10) target = Math.min(target, (lead.v * (gap - 1.5)) / 8.5);
   }
 
   if (t.v < target) t.v = Math.min(target, t.v + ACCEL * dt);

@@ -503,7 +503,7 @@ function updateCamera(dt: number, tx: number, ty: number, tz: number): void {
 }
 
 function updateTrafficAndWalkers(dt: number, t: number): void {
-  for (const tr of traffic) updateTraffic(tr, dt, WORLD_HALF, t);
+  for (const tr of traffic) updateTraffic(tr, dt, WORLD_HALF, t, traffic);
   for (const w of walkers) {
     w.pos += w.dir * w.speed * dt;
     if (w.pos > WORLD_HALF) w.pos -= 2 * WORLD_HALF;
