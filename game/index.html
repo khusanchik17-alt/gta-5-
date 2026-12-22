@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NOVA BAY — ochiq dunyo prototipi</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff;
+        font-family: "Trebuchet MS", Arial, sans-serif; user-select: none; }
+      #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #hud { position: fixed; inset: 0; pointer-events: none; }
+      #money { position: absolute; top: 14px; right: 22px; font-size: 28px; font-weight: bold;
+        color: #7cfc7c; text-shadow: 2px 2px 0 #123; letter-spacing: 1px; }
+      #stars { position: absolute; top: 50px; right: 22px; font-size: 22px; color: #888; text-shadow: 1px 1px 2px #000; }
+      #loc { position: absolute; top: 14px; left: 18px; font-size: 18px; text-shadow: 1px 1px 3px #000; }
+      #speed { position: absolute; bottom: 230px; right: 24px; font-size: 24px; font-weight: bold;
+        text-shadow: 1px 1px 3px #000; }
+      #prompt { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
+        font-size: 18px; text-shadow: 1px 1px 3px #000; opacity: 0; transition: opacity .2s; }
+      #minimap { position: absolute; left: 18px; bottom: 18px; width: 200px; height: 200px;
+        border: 3px solid #222; border-radius: 6px; background: #1c1f24; }
+      #help { position: absolute; right: 18px; bottom: 18px; font-size: 13px; color: #eee;
+        text-shadow: 1px 1px 2px #000; text-align: right; line-height: 1.5; }
+      #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; background: rgba(0, 0, 0, .55); cursor: pointer; text-align: center; }
+      #start h1 { font-size: 52px; letter-spacing: 4px; margin: 0 0 12px; }
+      #start p { max-width: 620px; line-height: 1.6; color: #ddd; margin: 4px 0; }
+      #start .btn { margin-top: 22px; padding: 14px 34px; font-size: 20px; font-weight: bold;
+        background: #ffb27a; color: #1a1a1a; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="hud">
+      <div id="loc"></div>
+      <div id="money">$00024873</div>
+      <div id="stars">☆☆☆☆☆</div>
+      <div id="speed"></div>
+      <div id="prompt"></div>
+      <canvas id="minimap" width="200" height="200"></canvas>
+      <div id="help">WASD — yurish · Shift — yugurish · Space — sakrash<br />
+        E — mashinaga o'tirish/tushish · Sichqoncha — kamera · G'ildirak — masofa</div>
+    </div>
+    <div id="start">
+      <h1>NOVA BAY</h1>
+      <p>Keng ochiq dunyoda erkin harakat qiling: shahar ko'chalari, trafik va piyodalar.</p>
+      <p>Boshqaruv: WASD, Shift, Space, E, sichqoncha.</p>
+      <div class="btn">▶ Boshlash</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

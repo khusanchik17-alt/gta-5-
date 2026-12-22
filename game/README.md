@@ -1,0 +1,30 @@
+# NOVA BAY — ochiq dunyo 3D prototipi (three.js)
+
+Original 3D shahar o'yini prototipi. GTA 5 ning nusxasi emas: shahar, nomlar va dizayn o'zimizniki.
+
+## Ishga tushirish
+
+```bash
+cd game
+npm install
+npm run dev      # http://localhost:5173 (0.0.0.0 ga bog'langan)
+npm run build    # production build (dist/)
+```
+
+## Hozircha bor narsalar
+
+- Protsedural shahar: 11x11 yo'l tarmog'i, 100+ blok, balandliklari har xil binolar, deraza teksturali fasadlar, tomlar, antennalar.
+- Parklar, palmalar, ko'cha chiroqlari (InstancedMesh), to'xtab turgan mashinalar.
+- Harakatlanuvchi trafik (36 ta mashina, o'ng tomonda harakat) va 48 ta piyoda.
+- Qahramon: rasmdagi Darius Cole kiyimiga o'xshash (oq futbolka, qora shim, oq chiziqlar, oq krossovka, zanjir, soqol).
+  Poza: turish, yurish, yugurish (Shift), sakrash (Space) — protsedural animatsiya.
+- Mashina: E tugmasi bilan o'tirish/tushish, WASD bilan haydash, bino va mashinalar bilan to'qnashuv.
+- Kamera: uchinchi shaxs, sichqoncha bilan aylantirish, g'ildirak bilan masofa.
+- HUD: mini-xarita, joy nomi, tezlik, pul ko'rsatkichi.
+
+## Keyingi qadamlar (GTA 5 darajasiga yaqinlashish uchun)
+
+- Haqiqiy rigged 3D personaj modeli (GLB) va animatsiya kutubxonasi — rasmdagi 11 ta harakat uchun.
+- PBR teksturalar, HDRI osmon, dinamik kun/tun sikli, soyalar sifatini oshirish.
+- Trafik chiroqlari, yo'l qoidalari, NPC AI, sirtqi to'siqlarni aniqroq hisoblash.
+- Qurol, missiyalar, tovush (musiqa va muhit ovozi).
