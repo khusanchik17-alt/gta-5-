@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PITCH, ROAD_W, signalState } from './city';
 
 export interface Car {
   obj: THREE.Group;
@@ -65,12 +66,38 @@ export interface Traffic {
   fixed: number; // boshqa o'qdagi koordinata (yo'l chizig'i + qator)
   pos: number;
   dir: 1 | -1;
-  speed: number;
+  speed: number; // odatiy tezlik (cruise)
+  v: number; // joriy tezlik
 }
 
-/** Trafik mashinasini yo'l bo'ylab siljitish (dunyo chetidan qayta boshlanadi). */
-export function updateTraffic(t: Traffic, dt: number, half: number): void {
-  t.pos += t.dir * t.speed * dt;
+const ACCEL = 6;
+const BRAKE = 12;
+
+/**
+ * Trafik mashinasini yo'l bo'ylab siljitish.
+ * Svetofor qizil/sariq bo'lsa, to'xtash chizig'idan oldin sekinlashadi.
+ * time — o'yin soati (svetofor sikli uchun).
+ */
+export function updateTraffic(t: Traffic, dt: number, half: number, time: number): void {
+  const state = signalState(t.axis, time);
+
+  // Oldingi chorraha chizig'igacha masofa
+  const d =
+    t.dir > 0
+      ? Math.ceil((t.pos + 0.01) / PITCH) * PITCH - t.pos
+      : t.pos - Math.floor((t.pos - 0.01) / PITCH) * PITCH;
+  const stopDist = d - (ROAD_W / 2 + 1.5);
+
+  let target = t.speed;
+  const mustStop = state === 'red' || (state === 'yellow' && stopDist > 12);
+  if (mustStop && stopDist > -1 && stopDist < 35) {
+    target = stopDist > 1.5 ? Math.min(t.speed, Math.sqrt(2 * BRAKE * stopDist)) : 0;
+  }
+
+  if (t.v < target) t.v = Math.min(target, t.v + ACCEL * dt);
+  else t.v = Math.max(target, t.v - BRAKE * dt);
+
+  t.pos += t.dir * t.v * dt;
   if (t.pos > half) t.pos -= 2 * half;
   if (t.pos < -half) t.pos += 2 * half;
 
@@ -79,6 +106,6 @@ export function updateTraffic(t: Traffic, dt: number, half: number): void {
   } else {
     placeCar(t.car, t.pos, t.fixed, t.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
   }
-  const spin = (t.dir * t.speed * dt) / 0.36;
+  const spin = (t.dir * t.v * dt) / 0.36;
   for (const w of t.car.wheels) w.rotation.x += spin;
 }

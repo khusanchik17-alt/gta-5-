@@ -25,6 +25,13 @@ npm run build    # production build (dist/)
 - Kamera: uchinchi shaxs, sichqoncha bilan aylantirish, g'ildirak bilan masofa.
 - HUD: mini-xarita, joy nomi, tezlik, pul ko'rsatkichi.
 
+## 1–4 bosqich (qo'shilgan)
+
+1. **Svetofor:** chorrahalarda 20 soniyalik sikl (z/x yo'nalishlar). Mashinalar qizil/sariqda to'xtash chizig'ida sekinlashadi.
+2. **Kun va tun sikli:** 6 daqiqada to'liq kun. Quyosh harakati, osmon, tuman va chiroqlar o'zgaradi. HUD'da soat ko'rsatiladi.
+3. **Hududlar:** g'arb — port (konteyner hovlilari, past binolar); sharq — turar joy (past binolar); markaz — baland binolar.
+4. **Eshik va balkonlar:** har bir binoda kirish eshigi; baland binolarda balkonlar va panjaralar.
+
 ## Keyingi qadamlar (GTA 5 darajasiga yaqinlashish uchun)
 
 - Haqiqiy rigged 3D personaj modeli (GLB) va animatsiya kutubxonasi — rasmdagi 11 ta harakat uchun.

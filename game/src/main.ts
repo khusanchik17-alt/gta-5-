@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCity, mulberry32, Collider, WORLD_HALF, PITCH, ROAD_W, GRID_HALF, BLOCK } from './city';
+import { buildCity, mulberry32, Collider, WORLD_HALF, PITCH, ROAD_W, GRID_HALF, signalState } from './city';
 import { Humanoid, HumanoidLook } from './character';
 import { createCar, placeCar, updateTraffic, Car, Traffic } from './vehicles';
 
@@ -27,16 +27,22 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 
-const HORIZON = 0xf0a07a;
 const scene = new THREE.Scene();
-scene.background = skyGradient();
-scene.fog = new THREE.Fog(HORIZON, 260, 1100);
+
+// Osmon: kanvasda chizilgan gradient (kun/tun bo'yicha qayta chiziladi)
+const skyCanvas = document.createElement('canvas');
+skyCanvas.width = 4;
+skyCanvas.height = 256;
+const skyCtx = skyCanvas.getContext('2d');
+const skyTex = new THREE.CanvasTexture(skyCanvas);
+skyTex.colorSpace = THREE.SRGBColorSpace;
+scene.background = skyTex;
+scene.fog = new THREE.Fog(0xffb27a, 260, 1100);
 
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
 
-scene.add(new THREE.HemisphereLight(0xffc49a, 0x2a2d3a, 0.9));
-// Quyosh botish paytida — uzun, iliq soyalar
-const SUN_DIR = new THREE.Vector3(-0.55, 0.42, 0.72).normalize();
+const hemi = new THREE.HemisphereLight(0xffc49a, 0x2a2d3a, 0.9);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb27a, 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -58,6 +64,76 @@ scene.add(sun);
 const rnd = mulberry32(20261222);
 const city = buildCity(scene, rnd);
 const staticColliders: Collider[] = city.colliders;
+
+// ---- Kun va tun sikli -------------------------------------------------------
+const DAY_SECONDS = 360; // to'liq kun necha soniya davom etadi
+let dayT = 0.72; // boshlanish: kechki payt
+const sunDirNow = new THREE.Vector3();
+
+type Pal = { top: THREE.Color; mid: THREE.Color; hor: THREE.Color; hemi: THREE.Color; sun: THREE.Color };
+const palette = (top: number, mid: number, hor: number, hemiC: number, sunC: number): Pal => ({
+  top: new THREE.Color(top),
+  mid: new THREE.Color(mid),
+  hor: new THREE.Color(hor),
+  hemi: new THREE.Color(hemiC),
+  sun: new THREE.Color(sunC),
+});
+const PAL_NIGHT = palette(0x05070f, 0x0d1730, 0x1b2a45, 0x1b2a4a, 0x8fa6d6);
+const PAL_SUNSET = palette(0x26305a, 0x7a5a86, 0xffb27a, 0xffc49a, 0xff8a4a);
+const PAL_DAY = palette(0x3d7cc9, 0x8cc1ea, 0xd8ecf9, 0xbfdcff, 0xfff0d8);
+
+const skyTop = new THREE.Color();
+const skyMid = new THREE.Color();
+const skyHor = new THREE.Color();
+const hemiTmp = new THREE.Color();
+const sunTmp = new THREE.Color();
+
+/** Uch palitraning aralashmasi (tun/quyosh botishi/kun). */
+function mixPal(key: keyof Pal, wn: number, ws: number, wd: number, out: THREE.Color): void {
+  const n = PAL_NIGHT[key];
+  const s = PAL_SUNSET[key];
+  const d = PAL_DAY[key];
+  out.setRGB(n.r * wn + s.r * ws + d.r * wd, n.g * wn + s.g * ws + d.g * wd, n.b * wn + s.b * ws + d.b * wd);
+}
+
+let lastSkyT = -1;
+function updateEnvironment(dt: number): void {
+  dayT = (dayT + dt / DAY_SECONDS) % 1;
+  const th = 2 * Math.PI * (dayT - 0.25);
+  const elev = Math.sin(th);
+  const wDay = clamp((elev - 0.02) / 0.28, 0, 1);
+  const wNight = clamp(-elev / 0.2, 0, 1);
+  const wSun = Math.max(0, 1 - wDay - wNight);
+
+  sunDirNow.set(-0.55 * Math.cos(th), elev, 0.72 * Math.cos(th)).normalize();
+  sun.intensity = 2.6 * clamp(elev * 3, 0, 1);
+  mixPal('sun', wNight, wSun, wDay, sunTmp);
+  sun.color.copy(sunTmp);
+  mixPal('hemi', wNight, wSun, wDay, hemiTmp);
+  hemi.color.copy(hemiTmp);
+  hemi.intensity = 0.3 + 0.6 * wDay + 0.5 * wSun;
+  city.lampHeadMat.emissiveIntensity = 0.4 + 2.4 * wNight + 0.8 * wSun;
+
+  if (Math.abs(dayT - lastSkyT) > 0.0008) {
+    lastSkyT = dayT;
+    mixPal('top', wNight, wSun, wDay, skyTop);
+    mixPal('mid', wNight, wSun, wDay, skyMid);
+    mixPal('hor', wNight, wSun, wDay, skyHor);
+    drawSky();
+    scene.fog?.color.copy(skyHor);
+  }
+}
+
+function drawSky(): void {
+  if (!skyCtx) return;
+  const g = skyCtx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, skyTop.getStyle());
+  g.addColorStop(0.55, skyMid.getStyle());
+  g.addColorStop(1, skyHor.getStyle());
+  skyCtx.fillStyle = g;
+  skyCtx.fillRect(0, 0, 4, 256);
+  skyTex.needsUpdate = true;
+}
 
 // ---- Mashinalar -------------------------------------------------------------
 interface Parked {
@@ -93,7 +169,8 @@ for (let n = 0; n < 36; n++) {
   const fixed = axis === 'z' ? roadCoord + 3.5 * dir : roadCoord - 3.5 * dir;
   const car = createCar(pick([0xb3262b, 0x1f4e9c, 0xe8e8ea, 0x222428, 0xd9a21b, 0x7d8590]));
   scene.add(car.obj);
-  traffic.push({ car, axis, fixed, pos: (rnd() * 2 - 1) * WORLD_HALF, dir, speed: 6 + rnd() * 8 });
+  const speed = 6 + rnd() * 8;
+  traffic.push({ car, axis, fixed, pos: (rnd() * 2 - 1) * WORLD_HALF, dir, speed, v: speed });
 }
 
 // ---- Piyodalar --------------------------------------------------------------
@@ -101,12 +178,11 @@ const SKINS = [0xc68642, 0x8d5524, 0xe0ac69, 0xf1c27d, 0x6b4226, 0xa86b45];
 const HAIRS = [0x0d0b0a, 0x2b1d14, 0x3a2a1f];
 const SHIRTS = [0xb3262b, 0x1f4e9c, 0xe8e8ea, 0x222428, 0xd9a21b, 0x2f7d4f, 0x7d8590, 0x7a2f8f, 0xf2a7b5];
 const PANTS = [0x1d2a44, 0x222326, 0x5a4a3a, 0x3b3f4a];
+const HAIR_STYLES = ['cap', 'side-part', 'bob', 'spiky', 'bun'] as const;
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(rnd() * arr.length)];
 }
-
-const HAIR_STYLES = ['cap', 'side-part', 'bob', 'spiky', 'bun'] as const;
 
 function randomLook(): HumanoidLook {
   return {
@@ -427,7 +503,7 @@ function updateCamera(dt: number, tx: number, ty: number, tz: number): void {
 }
 
 function updateTrafficAndWalkers(dt: number, t: number): void {
-  for (const tr of traffic) updateTraffic(tr, dt, WORLD_HALF);
+  for (const tr of traffic) updateTraffic(tr, dt, WORLD_HALF, t);
   for (const w of walkers) {
     w.pos += w.dir * w.speed * dt;
     if (w.pos > WORLD_HALF) w.pos -= 2 * WORLD_HALF;
@@ -444,11 +520,20 @@ function updateTrafficAndWalkers(dt: number, t: number): void {
   }
 }
 
+/** Hudud nomi: port (g'arb), turar joy (sharq), markaz. */
 function districtName(x: number, z: number): string {
+  if (x < -3 * PITCH) return 'Port hududi';
+  if (x > 3 * PITCH) return 'Turar joy hududi';
   const d = Math.hypot(x, z);
   if (d < 120) return 'Markaziy blok';
-  if (d < 240) return "O'rta shahar";
-  return 'Chekka hudud';
+  return "O'rta shahar";
+}
+
+function clockText(): string {
+  const total = dayT * 24;
+  const hh = Math.floor(total);
+  const mm = Math.floor((total - hh) * 60);
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
 // ---- Minimap ----------------------------------------------------------------
@@ -468,7 +553,6 @@ if (mg) {
     mg.fillRect(toMap(i * PITCH) - roadPx / 2, 0, roadPx, MM);
     mg.fillRect(0, toMap(i * PITCH) - roadPx / 2, MM, roadPx);
   }
-  void BLOCK;
 }
 
 function drawMinimap(x: number, z: number, h: number): void {
@@ -490,6 +574,7 @@ function drawMinimap(x: number, z: number, h: number): void {
 }
 
 // ---- Asosiy sikl ------------------------------------------------------------
+const sunDirTarget = new THREE.Vector3();
 const clock = new THREE.Clock();
 let elapsed = 0;
 let lastLoc = '';
@@ -500,6 +585,8 @@ function frame(): void {
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
 
+  updateEnvironment(dt);
+  city.setSignals(signalState('z', elapsed), signalState('x', elapsed));
   updateTrafficAndWalkers(dt, elapsed);
 
   if (started) {
@@ -522,11 +609,12 @@ function frame(): void {
   updateCamera(dt, focusX, focusY, focusZ);
 
   // Quyosh soyasi kamera atrofida
+  sunDirTarget.copy(sunDirNow);
   sunTarget.position.set(focusX, 0, focusZ);
-  sun.position.copy(sunTarget.position).addScaledVector(SUN_DIR, 150);
+  sun.position.copy(sunTarget.position).addScaledVector(sunDirTarget, 150);
 
   // HUD
-  const loc = districtName(focusX, focusZ);
+  const loc = `${districtName(focusX, focusZ)} · ${clockText()}`;
   if (loc !== lastLoc) {
     locEl.textContent = loc;
     lastLoc = loc;
@@ -538,7 +626,7 @@ function frame(): void {
   }
   let prompt = '';
   if (started) {
-    if (mode === 'car') prompt = "[E] Mashinadan tushish";
+    if (mode === 'car') prompt = '[E] Mashinadan tushish';
     else if (nearestParked()) prompt = "[E] Mashinaga o'tirish";
   }
   if (prompt !== lastPrompt) {
@@ -552,24 +640,3 @@ function frame(): void {
 }
 
 renderer.setAnimationLoop(frame);
-
-// ---- Osmon gradienti (quyosh botishi) ---------------------------------------
-function skyGradient(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 4;
-  c.height = 512;
-  const g = c.getContext('2d');
-  if (g) {
-    const grd = g.createLinearGradient(0, 0, 0, 512);
-    grd.addColorStop(0, '#26305a');
-    grd.addColorStop(0.45, '#7a5a86');
-    grd.addColorStop(0.7, '#e0806a');
-    grd.addColorStop(0.85, '#ffb27a');
-    grd.addColorStop(1, '#ffd9a0');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 4, 512);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}

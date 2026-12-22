@@ -21,11 +21,31 @@ export interface ParkedSpot {
   color: number;
 }
 
+export type Signal = 'green' | 'yellow' | 'red';
+
 export interface CityData {
   group: THREE.Group;
   colliders: Collider[];
   parked: ParkedSpot[];
+  lampHeadMat: THREE.MeshStandardMaterial;
+  setSignals: (zState: Signal, xState: Signal) => void;
 }
+
+const SIGNAL_CYCLE = 20; // sekund: z-yo'nalish 0-10, x-yo'nalish 10-20
+
+/** Yo'nalish (x yoki z) bo'yicha svetofor holati. Vaqt — o'yin soati (sekund). */
+export function signalState(axis: 'x' | 'z', time: number): Signal {
+  const p = time % SIGNAL_CYCLE;
+  if (axis === 'z') return p < 8 ? 'green' : p < 10 ? 'yellow' : 'red';
+  return p < 10 ? 'red' : p < 18 ? 'green' : p < 20 ? 'yellow' : 'red';
+}
+
+const SIGNAL_COLOR: Record<Signal, THREE.Color> = {
+  green: new THREE.Color(0x39ff6a),
+  yellow: new THREE.Color(0xffc83a),
+  red: new THREE.Color(0xff3d3d),
+};
+const CONTAINER_COLORS = [0xc0392b, 0x2e86c1, 0xf39c12, 0x27ae60, 0xecf0f1];
 
 /** Takrorlanadigan (deterministik) tasodifiy sonlar generatori. */
 export function mulberry32(seed: number): () => number {
@@ -181,6 +201,9 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
       }),
   );
   const hvacGeo = new THREE.BoxGeometry(2.4, 1.0, 1.8);
+  const doorGeo = new THREE.BoxGeometry(1.4, 2.6, 0.12);
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x2a211b, roughness: 0.7 });
+  const balconyMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, roughness: 0.8 });
 
   // Yer osti
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), groundMat);
@@ -243,10 +266,42 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
           const lx = cx + ox;
           const lz = cz + oz;
           // Markazga yaqin binolar balandroq
+          // Hududlar: g'arb — port, sharq — turar joy, qolgani — markaz
+          const district = i <= -3 ? 'harbor' : i >= 3 ? 'residential' : 'downtown';
+          if (district === 'harbor' && rnd() < 0.45) {
+            // Konteyner hovlisi
+            const n = 3 + Math.floor(rnd() * 4);
+            for (let k = 0; k < n; k++) {
+              const horiz = rnd() < 0.5;
+              const sx = horiz ? 6 : 2.6;
+              const sz = horiz ? 2.6 : 6;
+              const bx = lx - w / 2 + sx / 2 + rnd() * Math.max(0, w - sx);
+              const bz = lz - d / 2 + sz / 2 + rnd() * Math.max(0, d - sz);
+              const box = new THREE.Mesh(
+                new THREE.BoxGeometry(sx, 2.6, sz),
+                new THREE.MeshStandardMaterial({
+                  color: CONTAINER_COLORS[Math.floor(rnd() * CONTAINER_COLORS.length)],
+                  roughness: 0.7,
+                }),
+              );
+              box.position.set(bx, 1.3, bz);
+              box.castShadow = true;
+              box.receiveShadow = true;
+              group.add(box);
+              colliders.push({ minX: bx - sx / 2, maxX: bx + sx / 2, minZ: bz - sz / 2, maxZ: bz + sz / 2 });
+            }
+            continue;
+          }
           const dist = Math.hypot(lx, lz);
+          // Markazga yaqin binolar balandroq
           const scale = 1 + Math.max(0, 1 - dist / 170) * 2.2;
-          let h = (8 + rnd() * rnd() * 40) * scale;
-          if (rnd() < 0.06) h *= 1.8;
+          let h: number;
+          if (district === 'harbor') h = 5 + rnd() * 9;
+          else if (district === 'residential') h = 6 + rnd() * 12;
+          else {
+            h = (8 + rnd() * rnd() * 40) * scale;
+            if (rnd() < 0.06) h *= 1.8;
+          }
           h = Math.min(h, 150);
 
           const wall = new THREE.MeshStandardMaterial({
@@ -259,6 +314,28 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           group.add(mesh);
+
+          // Kirish eshigi (ko'chaga qaragan old tomon)
+          const door = new THREE.Mesh(doorGeo, doorMat);
+          door.position.set(lx + (rnd() - 0.5) * w * 0.4, 1.3, lz + d / 2 + 0.06);
+          group.add(door);
+
+          // Balkonlar (baland binolarda)
+          if (h > 25) {
+            const floors = Math.min(4, Math.floor(h / 8));
+            for (let f = 1; f <= floors; f++) {
+              if (rnd() < 0.5) continue;
+              const by = 4 + f * 7;
+              if (by > h - 2) break;
+              const slab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.15, 1.4), balconyMat);
+              slab.position.set(lx, by, lz + d / 2 + 0.7);
+              slab.castShadow = true;
+              group.add(slab);
+              const rail = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.9, 0.05), balconyMat);
+              rail.position.set(lx, by + 0.5, lz + d / 2 + 1.4);
+              group.add(rail);
+            }
+          }
 
           // Do'kon yozuvi (binoning bir tomonida, ko'chaga qaragan)
           if (h > 10 && rnd() < 0.4) {
@@ -305,11 +382,8 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   const headGeo = new THREE.BoxGeometry(0.7, 0.14, 0.3);
   headGeo.translate(0.25, 6.95, 0);
   const poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.6 }), lampCount);
-  const heads = new THREE.InstancedMesh(
-    headGeo,
-    new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffc27a, emissiveIntensity: 1.6 }),
-    lampCount,
-  );
+  const lampHeadMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffc27a, emissiveIntensity: 1.6 });
+  const heads = new THREE.InstancedMesh(headGeo, lampHeadMat, lampCount);
   const m = new THREE.Matrix4();
   lampPositions.forEach(([x, z], k) => {
     m.makeTranslation(x, 0, z);
@@ -381,6 +455,44 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   trunkInst.castShadow = true;
   canopyInst.castShadow = true;
   group.add(trunkInst, canopyInst);
+
+  // Svetofor boshlari: lampa ustunlarida. (+x burchaklar z-yo'nalishni, -x burchaklar x-yo'nalishni ko'rsatadi)
+  const sigCount = (2 * GRID_HALF + 1) ** 2 * 4;
+  const signalHeads = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.42, 0.95, 0.42),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    sigCount,
+  );
+  const sigIsZ: boolean[] = [];
+  let sg = 0;
+  for (let i = -GRID_HALF; i <= GRID_HALF; i++) {
+    for (let j = -GRID_HALF; j <= GRID_HALF; j++) {
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          dummy.position.set(i * P + sx * 7.9, 5.0, j * P + sz * 7.9);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          signalHeads.setMatrixAt(sg, dummy.matrix);
+          sigIsZ.push(sx > 0);
+          sg++;
+        }
+      }
+    }
+  }
+  let lastZ: Signal | '' = '';
+  let lastX: Signal | '' = '';
+  const setSignals = (zState: Signal, xState: Signal): void => {
+    if (zState === lastZ && xState === lastX) return;
+    lastZ = zState;
+    lastX = xState;
+    for (let k = 0; k < sigCount; k++) {
+      signalHeads.setColorAt(k, SIGNAL_COLOR[sigIsZ[k] ? zState : xState]);
+    }
+    if (signalHeads.instanceColor) signalHeads.instanceColor.needsUpdate = true;
+  };
+  setSignals('red', 'red');
+  group.add(signalHeads);
 
   // Zebra chiziqlari: har bir chorrahada 4 ta yo'nalish
   const stripeCount = (2 * GRID_HALF + 1) ** 2 * 2 * 9;
@@ -455,5 +567,5 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
     }
   }
 
-  return { group, colliders, parked };
+  return { group, colliders, parked, lampHeadMat, setSignals };
 }
