@@ -45,6 +45,21 @@ const SIGNAL_COLOR: Record<Signal, THREE.Color> = {
   yellow: new THREE.Color(0xffc83a),
   red: new THREE.Color(0xff3d3d),
 };
+/** Tabiiy ko'rinishdagi daraxt tojii: sferani notekis qilib siqish. */
+function blobGeometry(r: number, detail: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(r, detail);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let k = 0; k < p.count; k++) {
+    const x = p.getX(k);
+    const y = p.getY(k);
+    const z = p.getZ(k);
+    const n = 1 + 0.16 * Math.sin(x * 3.1 + y * 1.7) * Math.cos(z * 2.3 - y * 2.9) + 0.08 * Math.sin(y * 5.3 + z * 4.1);
+    p.setXYZ(k, x * n, y * n * 0.9, z * n);
+  }
+  g.computeVertexNormals();
+  return g.translate(0, 3.1, 0);
+}
+
 const CONTAINER_COLORS = [0xc0392b, 0x2e86c1, 0xf39c12, 0x27ae60, 0xecf0f1];
 
 /** Takrorlanadigan (deterministik) tasodifiy sonlar generatori. */
@@ -479,7 +494,7 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
     treeCount,
   );
   const canopyInst = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(0.95, 1).translate(0, 3.1, 0),
+    blobGeometry(0.95, 2),
     new THREE.MeshStandardMaterial({ color: 0x3f7a3c, roughness: 0.9, flatShading: true }),
     treeCount,
   );

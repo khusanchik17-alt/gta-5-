@@ -11,10 +11,52 @@ const wheelMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.
 const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1c9, emissiveIntensity: 1.5 });
 const tailMat = new THREE.MeshStandardMaterial({ color: 0xff2020, emissive: 0xff1010, emissiveIntensity: 1.2 });
 
-const bodyGeo = new THREE.BoxGeometry(1.9, 0.62, 4.3);
-bodyGeo.translate(0, 0.5, 0);
-const cabinGeo = new THREE.BoxGeometry(1.7, 0.55, 2.2);
-cabinGeo.translate(0, 1.1, -0.2);
+/** Yon profilidan (uzunlik × balandlik) chiqarilgan, qirralari yumaloq kuzov. */
+function extrudedProfile(pts: [number, number][], width: number, bevel: number): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(pts[0][0], pts[0][1]);
+  for (let k = 1; k < pts.length; k++) shape.lineTo(pts[k][0], pts[k][1]);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: width - bevel * 2,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 4,
+    curveSegments: 6,
+  });
+  // Shakl (u, v) → (-z, y); chiqarish o'qi → x (kenglik)
+  geo.rotateY(Math.PI / 2);
+  geo.center();
+  return geo;
+}
+
+// Kuzov: uzunligi 4.3, balandligi ~0.2..0.95, qirralari yumaloq
+const bodyGeo = extrudedProfile(
+  [
+    [-2.05, 0.3],
+    [-2.05, 0.62],
+    [-1.9, 0.8],
+    [1.7, 0.8],
+    [2.05, 0.66],
+    [2.05, 0.3],
+  ],
+  1.8,
+  0.08,
+);
+// Kabina: trapetsiya, tepasi yumaloq
+const cabinGeo = extrudedProfile(
+  [
+    [-1.2, 0.8],
+    [-1.0, 1.4],
+    [0.2, 1.62],
+    [0.7, 1.4],
+    [1.0, 0.8],
+  ],
+  1.5,
+  0.06,
+);
+cabinGeo.translate(0, 0, -0.15);
 const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14);
 wheelGeo.rotateZ(Math.PI / 2);
 const lightGeo = new THREE.BoxGeometry(0.4, 0.14, 0.05);
@@ -25,8 +67,8 @@ export function createCar(color: number): Car {
   const body = new THREE.Mesh(bodyGeo, paint);
   body.castShadow = true;
   obj.add(body);
-  // Kabina: yon tomonlari oyna, tomi kuzov rangi
-  const cabin = new THREE.Mesh(cabinGeo, [glassMat, glassMat, paint, paint, glassMat, glassMat]);
+  // Kabina: ExtrudeGeometry guruhlari — 0 = yon oynalar (shisha), 1 = qirralar (kuzov rangi)
+  const cabin = new THREE.Mesh(cabinGeo, [glassMat, paint]);
   cabin.castShadow = true;
   obj.add(cabin);
 

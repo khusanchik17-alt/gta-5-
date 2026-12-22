@@ -39,6 +39,13 @@ npm run build    # production build (dist/)
 - Svetofor: har chorrahaning to'rt burchagida, yuqoridagi bosh z-yo'nalish, pastdagisi x-yo'nalish uchun.
 - Balkonlarda gulli tuvaklar va tayanchli panjaralar.
 
+## Vizual yaxshilanishlar
+
+- Atrof-muhit aks etishi (PMREM): metall, shisha va suv kun/tun bo'yicha real aks etadi.
+- Mashina kuzovi va kabinasi yumaloq qirrali (ExtrudeGeometry), yon oynalari shisha.
+- Daraxt tojlari notekis, tabiiy shaklda.
+- Hali geometrik qolgan: binolar (quti), yo'llar, palma va chiroq ustunlari. Haqiqiy teksturali modellar kerak.
+
 ## Keyingi qadamlar (GTA 5 darajasiga yaqinlashish uchun)
 
 - Haqiqiy rigged 3D personaj modeli (GLB) va animatsiya kutubxonasi — rasmdagi 11 ta harakat uchun.

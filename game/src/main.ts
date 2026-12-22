@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildCity, mulberry32, Collider, WORLD_HALF, PITCH, ROAD_W, GRID_HALF, signalState } from './city';
 import { Humanoid, HumanoidLook } from './character';
 import { createCar, placeCar, updateTraffic, Car, Traffic } from './vehicles';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const { clamp } = THREE.MathUtils;
 
@@ -37,6 +38,10 @@ const skyCtx = skyCanvas.getContext('2d');
 const skyTex = new THREE.CanvasTexture(skyCanvas);
 skyTex.colorSpace = THREE.SRGBColorSpace;
 scene.background = skyTex;
+// Atrof-muhit aks etishi: metall, shisha va suv yorug'likni real aks ettiradi
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
 scene.fog = new THREE.Fog(0xffb27a, 260, 1100);
 
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -112,6 +117,7 @@ function updateEnvironment(dt: number): void {
   mixPal('hemi', wNight, wSun, wDay, hemiTmp);
   hemi.color.copy(hemiTmp);
   hemi.intensity = 0.3 + 0.6 * wDay + 0.5 * wSun;
+  scene.environmentIntensity = 0.25 + 0.6 * wDay + 0.35 * wSun;
   city.lampHeadMat.emissiveIntensity = 0.4 + 2.4 * wNight + 0.8 * wSun;
 
   if (Math.abs(dayT - lastSkyT) > 0.0008) {
