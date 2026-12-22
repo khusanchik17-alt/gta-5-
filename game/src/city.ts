@@ -220,6 +220,8 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
     emissiveIntensity: 0.6,
   });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.5, metalness: 0.6 });
+  const planterMat = new THREE.MeshStandardMaterial({ color: 0x2f6b35, roughness: 0.9 });
+  const planterPotMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.8 });
   const balconyMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, roughness: 0.8 });
 
   // Yer osti
@@ -376,6 +378,13 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
                 post.position.set(lx + px, by + 0.45, fz + 1.36);
                 group.add(post);
               }
+              // Gulli tuvak va yashil o'simlik
+              const pot = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.8, 0.3, 0.4), planterPotMat);
+              pot.position.set(lx, by + 0.24, fz + 1.2);
+              group.add(pot);
+              const plant = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.8, 0.35, 0.36), planterMat);
+              plant.position.set(lx, by + 0.6, fz + 1.2);
+              group.add(plant);
             }
           }
 
@@ -499,7 +508,7 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   group.add(trunkInst, canopyInst);
 
   // Svetofor boshlari: lampa ustunlarida. (+x burchaklar z-yo'nalishni, -x burchaklar x-yo'nalishni ko'rsatadi)
-  const sigCount = (2 * GRID_HALF + 1) ** 2 * 4;
+  const sigCount = (2 * GRID_HALF + 1) ** 2 * 8;
   const signalHeads = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.42, 0.95, 0.42),
     new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
@@ -507,24 +516,25 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   );
   const sigIsZ: boolean[] = [];
   let sg = 0;
-  // Har chorrahada ikki burchak (-,-) va (+,+) lampa ustunida; har burchakda ikki bosh:
+  // Har chorrahaning 4 burchagi lampa ustunida; har burchakda ikki bosh:
   // yuqorida z-yo'nalish, pastda x-yo'nalish uchun.
   for (let i = -GRID_HALF; i <= GRID_HALF; i++) {
     for (let j = -GRID_HALF; j <= GRID_HALF; j++) {
       for (const sx of [-1, 1]) {
-        const sz = sx;
-        dummy.position.set(i * P + sx * 7.9, 5.3, j * P + sz * 7.9);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        signalHeads.setMatrixAt(sg, dummy.matrix);
-        sigIsZ.push(true);
-        sg++;
-        dummy.position.set(i * P + sx * 7.9, 4.5, j * P + sz * 7.9);
-        dummy.updateMatrix();
-        signalHeads.setMatrixAt(sg, dummy.matrix);
-        sigIsZ.push(false);
-        sg++;
+        for (const sz of [-1, 1]) {
+          dummy.position.set(i * P + sx * 7.9, 5.3, j * P + sz * 7.9);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          signalHeads.setMatrixAt(sg, dummy.matrix);
+          sigIsZ.push(true);
+          sg++;
+          dummy.position.set(i * P + sx * 7.9, 4.5, j * P + sz * 7.9);
+          dummy.updateMatrix();
+          signalHeads.setMatrixAt(sg, dummy.matrix);
+          sigIsZ.push(false);
+          sg++;
+        }
       }
     }
   }

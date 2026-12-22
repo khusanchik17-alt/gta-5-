@@ -36,7 +36,8 @@ npm run build    # production build (dist/)
 
 - Mashinalar navbati: oldingi mashina orqasida tezlik va masofa bo'yicha to'xtaydi, ustma-ust kelmaydi.
 - Eshik va balkonlar: eshik ramkasi, tutqich, tent, do'kon oynasi, balkon panjarasi.
-- Svetofor: har chorrahada ikki burchakda, yuqoridagi bosh z-yo'nalish, pastdagisi x-yo'nalish uchun.
+- Svetofor: har chorrahaning to'rt burchagida, yuqoridagi bosh z-yo'nalish, pastdagisi x-yo'nalish uchun.
+- Balkonlarda gulli tuvaklar va tayanchli panjaralar.
 
 ## Keyingi qadamlar (GTA 5 darajasiga yaqinlashish uchun)
 
