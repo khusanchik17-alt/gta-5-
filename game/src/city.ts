@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// ---- Shahar geometriyasi (original shahar: NOVA BAY) -------------------------
+// ---- Shahar geometriyasi (original shahar: Tshkent City) ---------------------
 export const ROAD_W = 14;          // yo'l kengligi (m)
 export const PITCH = 58;           // yo'l o'qlari orasidagi masofa (blok + yo'l)
 export const BLOCK = PITCH - ROAD_W;
@@ -238,6 +238,9 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   const planterMat = new THREE.MeshStandardMaterial({ color: 0x2f6b35, roughness: 0.9 });
   const planterPotMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.8 });
   const balconyMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, roughness: 0.8 });
+  const tileRoofMat = new THREE.MeshStandardMaterial({ color: 0xa0522d, roughness: 0.85 });
+  const landmarkWhiteMat = new THREE.MeshStandardMaterial({ color: 0xefeee9, roughness: 0.7 });
+  const landmarkDomeMat = new THREE.MeshStandardMaterial({ color: 0x2a9fae, metalness: 0.3, roughness: 0.4 });
 
   // Yer osti
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), groundMat);
@@ -292,6 +295,32 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
         continue;
       }
 
+      // Markaziy blok: yodgorlik (oq baza, turkuaz gumbaz, to'rtta minora)
+      if (i === 0 && j === 0) {
+        const lmBase = new THREE.Mesh(new THREE.BoxGeometry(40, 12, 40), landmarkWhiteMat);
+        lmBase.position.set(cx, 6, cz);
+        lmBase.castShadow = true;
+        lmBase.receiveShadow = true;
+        group.add(lmBase);
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(14, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+          landmarkDomeMat,
+        );
+        dome.position.set(cx, 12, cz);
+        dome.castShadow = true;
+        group.add(dome);
+        for (const sx of [-18, 18]) {
+          for (const sz of [-18, 18]) {
+            const mn = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 36, 10), landmarkWhiteMat);
+            mn.position.set(cx + sx, 18, cz + sz);
+            mn.castShadow = true;
+            group.add(mn);
+          }
+        }
+        colliders.push({ minX: cx - 20, maxX: cx + 20, minZ: cz - 20, maxZ: cz + 20 });
+        continue;
+      }
+
       for (const ox of [-9, 9]) {
         for (const oz of [-9, 9]) {
           if (rnd() < 0.12) continue;
@@ -331,7 +360,7 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
           const scale = 1 + Math.max(0, 1 - dist / 170) * 2.2;
           let h: number;
           if (district === 'harbor') h = 5 + rnd() * 9;
-          else if (district === 'residential') h = 6 + rnd() * 12;
+          else if (district === 'residential') h = 3.8 + rnd() * 2.2; // mahalla uylari
           else {
             h = (8 + rnd() * rnd() * 40) * scale;
             if (rnd() < 0.06) h *= 1.8;
@@ -348,6 +377,17 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           group.add(mesh);
+
+          // Mahalla uylari: terrakota to'rt qiyali tom
+          if (district === 'residential') {
+            const roofGeo = new THREE.ConeGeometry(1, 2.4, 4);
+            roofGeo.rotateY(Math.PI / 4);
+            const roof = new THREE.Mesh(roofGeo, tileRoofMat);
+            roof.scale.set(w / 2 / 0.7071, 1, d / 2 / 0.7071);
+            roof.position.set(lx, h + 1.2, lz);
+            roof.castShadow = true;
+            group.add(roof);
+          }
 
           // Ko'cha fasadi: eshik ramkasi, eshik, tutqich, tent, do'kon oynasi
           const fx = lx + (rnd() - 0.5) * w * 0.3;

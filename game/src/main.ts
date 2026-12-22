@@ -528,7 +528,7 @@ function updateTrafficAndWalkers(dt: number, t: number): void {
 
 /** Hudud nomi: port (g'arb), turar joy (sharq), markaz. */
 function districtName(x: number, z: number): string {
-  if (x < -3 * PITCH) return 'Port hududi';
+  if (x < -3 * PITCH) return 'Kanal bo\'yi hududi';
   if (x > 3 * PITCH) return 'Turar joy hududi';
   const d = Math.hypot(x, z);
   if (d < 120) return 'Markaziy blok';

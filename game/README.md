@@ -1,4 +1,4 @@
-# NOVA BAY — ochiq dunyo 3D prototipi (three.js)
+# Tshkent City — ochiq dunyo 3D prototipi (three.js)
 
 Original 3D shahar o'yini prototipi. GTA 5 ning nusxasi emas: shahar, nomlar va dizayn o'zimizniki.
 
