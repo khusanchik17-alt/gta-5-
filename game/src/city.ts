@@ -151,6 +151,37 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
   const parkMat = new THREE.MeshStandardMaterial({ color: 0x3f6a3a, roughness: 1 });
   const groundMat = new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 1 });
 
+  // Do'kon yozuvlari (original nomlar, neon ranglar)
+  const SIGNS: [string, string][] = [
+    ['NOVA CAFE', '#ff5a3c'],
+    ['BAY ELECTRONICS', '#3cc8ff'],
+    ['SUNSET HOTEL', '#ffcc33'],
+    ['HARBOR BANK', '#7dff8a'],
+    ['MARKET 24', '#ff8ad8'],
+    ['CITY PHARMA', '#5ee0ff'],
+    ['SKY GYM', '#ffe066'],
+    ['PIER PIZZA', '#ff6f91'],
+  ];
+  const signMats = SIGNS.map(
+    ([word, color]) =>
+      new THREE.MeshBasicMaterial({
+        map: canvasTexture(512, 128, (g) => {
+          g.fillStyle = '#14161b';
+          g.fillRect(0, 0, 512, 128);
+          g.strokeStyle = color;
+          g.lineWidth = 6;
+          g.strokeRect(8, 8, 496, 112);
+          g.fillStyle = color;
+          g.font = 'bold 56px Arial';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(word, 256, 68);
+        }),
+        toneMapped: false,
+      }),
+  );
+  const hvacGeo = new THREE.BoxGeometry(2.4, 1.0, 1.8);
+
   // Yer osti
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -229,6 +260,31 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
           mesh.receiveShadow = true;
           group.add(mesh);
 
+          // Do'kon yozuvi (binoning bir tomonida, ko'chaga qaragan)
+          if (h > 10 && rnd() < 0.4) {
+            const face = Math.floor(rnd() * 4);
+            const signMat = signMats[Math.floor(rnd() * signMats.length)];
+            const sy = 4.2;
+            const sideLen = face < 2 ? w : d;
+            const sw = sideLen * 0.6;
+            const sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, 1.1), signMat);
+            const off = 0.06;
+            if (face === 0) sign.position.set(lx, sy, lz + d / 2 + off);
+            else if (face === 1) sign.position.set(lx, sy, lz - d / 2 - off);
+            else if (face === 2) sign.position.set(lx + w / 2 + off, sy, lz);
+            else sign.position.set(lx - w / 2 - off, sy, lz);
+            sign.rotation.y = [0, Math.PI, Math.PI / 2, -Math.PI / 2][face];
+            group.add(sign);
+          }
+
+          // Tom uskunalari (ventilyatsiya bloklari)
+          if (rnd() < 0.5) {
+            const hv = new THREE.Mesh(hvacGeo, roofMat);
+            hv.position.set(lx + (rnd() - 0.5) * w * 0.4, h + 0.5, lz + (rnd() - 0.5) * d * 0.4);
+            hv.castShadow = true;
+            group.add(hv);
+          }
+
           if (h > 30 && rnd() < 0.6) {
             const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6, 6), roofMat);
             antenna.position.set(lx, h + 3, lz);
@@ -289,6 +345,85 @@ export function buildCity(scene: THREE.Scene, rnd: () => number): CityData {
     }
     group.add(palm);
   }
+
+  // Ko'chadagi daraxtlar (har blokning g'arbiy tomonida)
+  const treeCount = (GRID_HALF * 2) * (GRID_HALF * 2) * 2;
+  const trunkInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.12, 0.16, 2.6, 6).translate(0, 1.3, 0),
+    new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.95 }),
+    treeCount,
+  );
+  const canopyInst = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(0.95, 1).translate(0, 3.1, 0),
+    new THREE.MeshStandardMaterial({ color: 0x3f7a3c, roughness: 0.9, flatShading: true }),
+    treeCount,
+  );
+  const dummy = new THREE.Object3D();
+  let tk = 0;
+  for (let i = -GRID_HALF; i < GRID_HALF; i++) {
+    for (let j = -GRID_HALF; j < GRID_HALF; j++) {
+      const x0 = i * P + R / 2;
+      const z0 = j * P + R / 2;
+      for (const tz of [0.3, 0.7]) {
+        const sc = 0.85 + rnd() * 0.35;
+        dummy.position.set(x0 + 1.0, 0, z0 + B * tz);
+        dummy.rotation.set(0, rnd() * Math.PI * 2, 0);
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(tk, dummy.matrix);
+        canopyInst.setMatrixAt(tk, dummy.matrix);
+        tk++;
+      }
+    }
+  }
+  trunkInst.count = tk;
+  canopyInst.count = tk;
+  trunkInst.castShadow = true;
+  canopyInst.castShadow = true;
+  group.add(trunkInst, canopyInst);
+
+  // Zebra chiziqlari: har bir chorrahada 4 ta yo'nalish
+  const stripeCount = (2 * GRID_HALF + 1) ** 2 * 2 * 9;
+  const zebraZ = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: 0xe9e9e9, roughness: 0.8 }),
+    stripeCount,
+  );
+  const zebraX = new THREE.InstancedMesh(zebraZ.geometry, zebraZ.material, stripeCount);
+  let zk = 0;
+  let xk = 0;
+  const off = R / 2 + 2.5;
+  for (let i = -GRID_HALF; i <= GRID_HALF; i++) {
+    for (let j = -GRID_HALF; j <= GRID_HALF; j++) {
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 9; k++) {
+          // Vertikal yo'lni kesuvchi chiziqlar
+          dummy.position.set(i * P - 6 + k * 1.5, 0.045, j * P + side * off);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(0.8, 0.02, 3.0);
+          dummy.updateMatrix();
+          zebraZ.setMatrixAt(zk++, dummy.matrix);
+          // Gorizontal yo'lni kesuvchi chiziqlar
+          dummy.position.set(i * P + side * off, 0.045, j * P - 6 + k * 1.5);
+          dummy.scale.set(3.0, 0.02, 0.8);
+          dummy.updateMatrix();
+          zebraX.setMatrixAt(xk++, dummy.matrix);
+        }
+      }
+    }
+  }
+  zebraZ.count = zk;
+  zebraX.count = xk;
+  group.add(zebraZ, zebraX);
+
+  // Ko'rfaz: shaharning g'arbiy chetidan keyin suv
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x2b5f7a, roughness: 0.2, metalness: 0.1 });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1000, 4000), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(-WORLD_HALF - 8 - 500, 0.01, 0);
+  water.receiveShadow = true;
+  group.add(water);
+  colliders.push({ minX: -WORLD_HALF - 1000, maxX: -WORLD_HALF - 6, minZ: -4000, maxZ: 4000 });
 
   // Yo'l chetidagi avtomobillar (to'xtab turganlar)
   for (let i = -GRID_HALF; i <= GRID_HALF; i++) {
